@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IMAGE VAULT</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Teko:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b0f;
+    --panel: #0d1117;
+    --border: #1a2332;
+    --accent: #00ff88;
+    --accent2: #ff3c6e;
+    --accent3: #00aaff;
+    --text: #c9d1d9;
+    --dim: #4a5568;
+    --glow: 0 0 20px rgba(0,255,136,0.3);
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Share Tech Mono’, monospace;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* Scanline overlay */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background: repeating-linear-gradient(
+0deg,
+transparent,
+transparent 2px,
+rgba(0,0,0,0.08) 2px,
+rgba(0,0,0,0.08) 4px
+);
+pointer-events: none;
+z-index: 1000;
+}
+
+.header {
+padding: 2rem 2rem 1rem;
+border-bottom: 1px solid var(–border);
+display: flex;
+align-items: baseline;
+gap: 1.5rem;
+}
+
+.logo {
+font-family: ‘Teko’, sans-serif;
+font-size: 3rem;
+font-weight: 600;
+letter-spacing: 0.1em;
+color: var(–accent);
+text-shadow: var(–glow);
+line-height: 1;
+}
+
+.logo span {
+color: var(–accent2);
+}
+
+.tagline {
+font-size: 0.65rem;
+color: var(–dim);
+letter-spacing: 0.2em;
+text-transform: uppercase;
+}
+
+.container {
+max-width: 900px;
+margin: 0 auto;
+padding: 2rem;
+display: grid;
+gap: 1.5rem;
+}
+
+.tabs {
+display: flex;
+gap: 0;
+border: 1px solid var(–border);
+}
+
+.tab {
+flex: 1;
+padding: 0.75rem;
+background: none;
+border: none;
+color: var(–dim);
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 0.8rem;
+letter-spacing: 0.15em;
+text-transform: uppercase;
+cursor: pointer;
+transition: all 0.2s;
+border-right: 1px solid var(–border);
+}
+
+.tab:last-child { border-right: none; }
+
+.tab.active {
+background: rgba(0,255,136,0.08);
+color: var(–accent);
+text-shadow: 0 0 10px rgba(0,255,136,0.5);
+}
+
+.tab:hover:not(.active) {
+color: var(–text);
+background: rgba(255,255,255,0.03);
+}
+
+.panel {
+display: none;
+flex-direction: column;
+gap: 1.2rem;
+}
+
+.panel.active { display: flex; }
+
+.drop-zone {
+border: 1px dashed var(–border);
+padding: 3rem 2rem;
+text-align: center;
+cursor: pointer;
+transition: all 0.2s;
+position: relative;
+overflow: hidden;
+}
+
+.drop-zone::before {
+content: ‘’;
+position: absolute;
+inset: 0;
+background: linear-gradient(135deg, rgba(0,255,136,0) 0%, rgba(0,255,136,0.03) 100%);
+opacity: 0;
+transition: opacity 0.2s;
+}
+
+.drop-zone:hover::before, .drop-zone.dragover::before { opacity: 1; }
+.drop-zone:hover, .drop-zone.dragover {
+border-color: var(–accent);
+box-shadow: inset 0 0 30px rgba(0,255,136,0.05);
+}
+
+.drop-icon {
+font-size: 2.5rem;
+margin-bottom: 0.5rem;
+display: block;
+}
+
+.drop-zone p {
+color: var(–dim);
+font-size: 0.75rem;
+letter-spacing: 0.1em;
+}
+
+.drop-zone p strong {
+color: var(–accent);
+display: block;
+font-size: 0.9rem;
+margin-bottom: 0.25rem;
+}
+
+.row {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 1rem;
+}
+
+.field {
+display: flex;
+flex-direction: column;
+gap: 0.4rem;
+}
+
+label {
+font-size: 0.65rem;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+color: var(–dim);
+}
+
+input[type=“text”], input[type=“password”] {
+background: var(–panel);
+border: 1px solid var(–border);
+color: var(–text);
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 0.85rem;
+padding: 0.6rem 0.8rem;
+outline: none;
+transition: border-color 0.2s;
+width: 100%;
+}
+
+input:focus { border-color: var(–accent); }
+
+.ext-input {
+display: flex;
+align-items: center;
+border: 1px solid var(–border);
+background: var(–panel);
+transition: border-color 0.2s;
+}
+
+.ext-input:focus-within { border-color: var(–accent); }
+
+.ext-dot {
+padding: 0.6rem 0.6rem 0.6rem 0.8rem;
+color: var(–accent);
+font-size: 0.85rem;
+user-select: none;
+}
+
+.ext-input input {
+border: none;
+background: none;
+padding: 0.6rem 0.8rem 0.6rem 0;
+flex: 1;
+}
+
+.ext-input input:focus { border: none; }
+
+.preview-box {
+background: var(–panel);
+border: 1px solid var(–border);
+padding: 1rem;
+min-height: 80px;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 1rem;
+flex-wrap: wrap;
+}
+
+.file-badge {
+display: flex;
+align-items: center;
+gap: 0.6rem;
+background: rgba(0,255,136,0.08);
+border: 1px solid rgba(0,255,136,0.2);
+padding: 0.4rem 0.8rem;
+font-size: 0.75rem;
+color: var(–accent);
+}
+
+.file-badge .size {
+color: var(–dim);
+font-size: 0.65rem;
+}
+
+.btn {
+background: none;
+border: 1px solid var(–accent);
+color: var(–accent);
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 0.8rem;
+letter-spacing: 0.2em;
+text-transform: uppercase;
+padding: 0.85rem 1.5rem;
+cursor: pointer;
+transition: all 0.2s;
+position: relative;
+overflow: hidden;
+}
+
+.btn::before {
+content: ‘’;
+position: absolute;
+inset: 0;
+background: var(–accent);
+transform: translateX(-100%);
+transition: transform 0.2s;
+z-index: -1;
+}
+
+.btn:hover { color: var(–bg); }
+.btn:hover::before { transform: translateX(0); }
+
+.btn:disabled {
+border-color: var(–border);
+color: var(–dim);
+cursor: not-allowed;
+}
+
+.btn:disabled::before { display: none; }
+
+.btn.danger {
+border-color: var(–accent2);
+color: var(–accent2);
+}
+
+.btn.danger::before { background: var(–accent2); }
+
+.btn.primary-blue {
+border-color: var(–accent3);
+color: var(–accent3);
+}
+
+.btn.primary-blue::before { background: var(–accent3); }
+
+.log {
+background: var(–panel);
+border: 1px solid var(–border);
+padding: 1rem;
+font-size: 0.72rem;
+line-height: 1.8;
+max-height: 160px;
+overflow-y: auto;
+color: var(–dim);
+}
+
+.log .ok { color: var(–accent); }
+.log .err { color: var(–accent2); }
+.log .info { color: var(–accent3); }
+
+.progress-bar {
+height: 2px;
+background: var(–border);
+overflow: hidden;
+}
+
+.progress-fill {
+height: 100%;
+background: var(–accent);
+width: 0%;
+transition: width 0.3s;
+box-shadow: 0 0 8px var(–accent);
+}
+
+.stat-row {
+display: flex;
+gap: 1px;
+background: var(–border);
+}
+
+.stat {
+flex: 1;
+background: var(–panel);
+padding: 0.8rem 1rem;
+display: flex;
+flex-direction: column;
+gap: 0.2rem;
+}
+
+.stat .val {
+font-family: ‘Teko’, sans-serif;
+font-size: 1.4rem;
+color: var(–accent);
+line-height: 1;
+}
+
+.stat .lbl {
+font-size: 0.6rem;
+letter-spacing: 0.15em;
+text-transform: uppercase;
+color: var(–dim);
+}
+
+.hidden { display: none; }
+
+input[type=“file”] { display: none; }
+
+.algo-select {
+display: flex;
+gap: 0;
+border: 1px solid var(–border);
+}
+
+.algo-btn {
+flex: 1;
+padding: 0.5rem;
+background: none;
+border: none;
+border-right: 1px solid var(–border);
+color: var(–dim);
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 0.65rem;
+letter-spacing: 0.1em;
+text-transform: uppercase;
+cursor: pointer;
+transition: all 0.15s;
+}
+
+.algo-btn:last-child { border-right: none; }
+.algo-btn.active { background: rgba(0,170,255,0.1); color: var(–accent3); }
+.algo-btn:hover:not(.active) { color: var(–text); }
+</style>
+
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">IMAGE<span>VAULT</span></div>
+  <div class="tagline">AES-256 · XOR · Pixel Shuffle · Custom Extension</div>
+</div>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('encode')">⬛ ENCODE</button>
+    <button class="tab" onclick="switchTab('decode')">⬜ DECODE</button>
+  </div>
+
+  <!-- ENCODE PANEL -->
+
+  <div class="panel active" id="panel-encode">
+
+```
+<div class="drop-zone" id="drop-encode" onclick="document.getElementById('fileInput').click()">
+  <span class="drop-icon">🔒</span>
+  <p><strong>Drop image here or click to upload</strong>
+  PNG, JPG, GIF, WEBP, BMP — any image</p>
+</div>
+<input type="file" id="fileInput" accept="image/*">
+
+<div class="preview-box" id="encPreview">
+  <span style="color:var(--dim);font-size:0.7rem;letter-spacing:0.1em">NO FILE LOADED</span>
+</div>
+
+<div>
+  <label style="margin-bottom:0.5rem;display:block">Encryption Layers</label>
+  <div class="algo-select" id="algoSelect">
+    <button class="algo-btn active" data-algo="aes" onclick="toggleAlgo(this)">AES-256</button>
+    <button class="algo-btn active" data-algo="xor" onclick="toggleAlgo(this)">XOR</button>
+    <button class="algo-btn active" data-algo="shuffle" onclick="toggleAlgo(this)">PIXEL SHUFFLE</button>
+  </div>
+</div>
+
+<div class="row">
+  <div class="field">
+    <label>Secret Key / Password</label>
+    <input type="password" id="encKey" placeholder="enter secret key...">
+  </div>
+  <div class="field">
+    <label>Output File Extension</label>
+    <div class="ext-input">
+      <span class="ext-dot">.</span>
+      <input type="text" id="encExt" placeholder="vault" maxlength="10">
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="field">
+    <label>Output Filename</label>
+    <input type="text" id="encName" placeholder="encoded_image">
+  </div>
+  <div style="display:flex;align-items:flex-end">
+    <button class="btn danger" id="encodeBtn" onclick="encodeImage()" disabled>ENCRYPT + EXPORT</button>
+  </div>
+</div>
+
+<div class="progress-bar"><div class="progress-fill" id="encProgress"></div></div>
+
+<div class="log" id="encLog">
+  <span class="info">// VAULT READY — AWAITING INPUT</span>
+</div>
+```
+
+  </div>
+
+  <!-- DECODE PANEL -->
+
+  <div class="panel" id="panel-decode">
+
+```
+<div class="drop-zone" id="drop-decode" onclick="document.getElementById('fileInput2').click()">
+  <span class="drop-icon">🔓</span>
+  <p><strong>Drop encoded file here or click to upload</strong>
+  Any .vault .enc .blob or custom extension</p>
+</div>
+<input type="file" id="fileInput2">
+
+<div class="preview-box" id="decPreview">
+  <span style="color:var(--dim);font-size:0.7rem;letter-spacing:0.1em">NO FILE LOADED</span>
+</div>
+
+<div class="row">
+  <div class="field">
+    <label>Secret Key / Password</label>
+    <input type="password" id="decKey" placeholder="enter secret key...">
+  </div>
+  <div style="display:flex;align-items:flex-end">
+    <button class="btn primary-blue" id="decodeBtn" onclick="decodeImage()" disabled>DECRYPT + RESTORE</button>
+  </div>
+</div>
+
+<div class="progress-bar"><div class="progress-fill" id="decProgress" style="background:var(--accent3);box-shadow:0 0 8px var(--accent3)"></div></div>
+
+<div class="log" id="decLog">
+  <span class="info">// AWAITING ENCODED FILE</span>
+</div>
+
+<div id="decResult" class="hidden">
+  <div class="stat-row">
+    <div class="stat"><div class="val" id="decStatSize">-</div><div class="lbl">File Size</div></div>
+    <div class="stat"><div class="val" id="decStatType">-</div><div class="lbl">Detected Type</div></div>
+    <div class="stat"><div class="val" id="decStatLayers">-</div><div class="lbl">Layers Stripped</div></div>
+  </div>
+  <div style="margin-top:1rem;text-align:center">
+    <img id="decImg" style="max-width:100%;max-height:300px;border:1px solid var(--border)" src="" alt="">
+  </div>
+</div>
+```
+
+  </div>
+
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────────────────────
+let encFile = null;
+let decFile = null;
+const activeAlgos = new Set(['aes', 'xor', 'shuffle']);
+
+// ─── Tab switching ────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['encode','decode'][i] === tab));
+  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', ['panel-encode','panel-decode'][i] === 'panel-'+tab));
+}
+
+// ─── Algo toggles ─────────────────────────────────────────────────────────
+function toggleAlgo(btn) {
+  const a = btn.dataset.algo;
+  if (activeAlgos.has(a)) { activeAlgos.delete(a); btn.classList.remove('active'); }
+  else { activeAlgos.add(a); btn.classList.add('active'); }
+}
+
+// ─── Drag & Drop ──────────────────────────────────────────────────────────
+['drop-encode','drop-decode'].forEach((id, i) => {
+  const el = document.getElementById(id);
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('dragover'); });
+  el.addEventListener('dragleave', () => el.classList.remove('dragover'));
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('dragover');
+    const f = e.dataTransfer.files[0];
+    if (f) i === 0 ? setEncFile(f) : setDecFile(f);
+  });
+});
+
+document.getElementById('fileInput').addEventListener('change', e => { if (e.target.files[0]) setEncFile(e.target.files[0]); });
+document.getElementById('fileInput2').addEventListener('change', e => { if (e.target.files[0]) setDecFile(e.target.files[0]); });
+
+function setEncFile(f) {
+  encFile = f;
+  document.getElementById('encPreview').innerHTML = `
+    <div class="file-badge">📄 ${f.name} <span class="size">${fmtSize(f.size)}</span></div>`;
+  document.getElementById('encName').value = f.name.replace(/\.[^.]+$/, '');
+  document.getElementById('encodeBtn').disabled = false;
+  encLog('info', `File loaded: ${f.name} (${fmtSize(f.size)})`);
+}
+
+function setDecFile(f) {
+  decFile = f;
+  document.getElementById('decPreview').innerHTML = `
+    <div class="file-badge" style="border-color:rgba(0,170,255,0.3);background:rgba(0,170,255,0.06);color:var(--accent3)">📦 ${f.name} <span class="size">${fmtSize(f.size)}</span></div>`;
+  document.getElementById('decodeBtn').disabled = false;
+  decLog('info', `Encoded file loaded: ${f.name} (${fmtSize(f.size)})`);
+}
+
+// ─── Logging ──────────────────────────────────────────────────────────────
+function encLog(type, msg) { appendLog('encLog', type, msg); }
+function decLog(type, msg) { appendLog('decLog', type, msg); }
+function appendLog(id, type, msg) {
+  const el = document.getElementById(id);
+  const line = document.createElement('div');
+  line.className = type;
+  line.textContent = `> ${msg}`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function setProgress(id, pct) { document.getElementById(id).style.width = pct + '%'; }
+
+// ─── Utils ────────────────────────────────────────────────────────────────
+function fmtSize(b) {
+  if (b < 1024) return b + 'B';
+  if (b < 1048576) return (b/1024).toFixed(1) + 'KB';
+  return (b/1048576).toFixed(2) + 'MB';
+}
+
+async function readFileBytes(file) {
+  return new Uint8Array(await file.arrayBuffer());
+}
+
+// ─── Crypto helpers ───────────────────────────────────────────────────────
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+function xorBytes(bytes, key) {
+  const keyBytes = new TextEncoder().encode(key);
+  const out = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) out[i] = bytes[i] ^ keyBytes[i % keyBytes.length];
+  return out;
+}
+
+function shuffleBytes(bytes, seed) {
+  // Seeded LCG RNG for deterministic shuffle
+  let s = seed >>> 0;
+  function rand() { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s; }
+  const arr = Array.from(bytes);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = rand() % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return new Uint8Array(arr);
+}
+
+function unshuffleBytes(bytes, seed) {
+  let s = seed >>> 0;
+  function rand() { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s; }
+  const indices = [];
+  for (let i = bytes.length - 1; i > 0; i--) indices.push([i, rand() % (i + 1)]);
+  const arr = Array.from(bytes);
+  for (let k = indices.length - 1; k >= 0; k--) {
+    const [i, j] = indices[k];
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return new Uint8Array(arr);
+}
+
+function strToSeed(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h;
+}
+
+// ─── Encode ───────────────────────────────────────────────────────────────
+async function encodeImage() {
+  const key = document.getElementById('encKey').value.trim();
+  if (!key) { encLog('err', 'ERROR: No key provided'); return; }
+
+  const ext = (document.getElementById('encExt').value.trim() || 'vault').replace(/^\./, '');
+  const name = document.getElementById('encName').value.trim() || 'encoded';
+
+  document.getElementById('encLog').innerHTML = '';
+  encLog('info', 'Starting encryption pipeline...');
+  setProgress('encProgress', 10);
+
+  let data = await readFileBytes(encFile);
+  const originalType = encFile.type || 'application/octet-stream';
+
+  // Store metadata header: type string length (2 bytes) + type string + active algos (1 byte bitmask)
+  const typeBytes = new TextEncoder().encode(originalType);
+  const typeLen = typeBytes.length;
+
+  // Bitmask: bit0=aes, bit1=xor, bit2=shuffle
+  let algoBitmask = 0;
+  if (activeAlgos.has('aes')) algoBitmask |= 1;
+  if (activeAlgos.has('xor')) algoBitmask |= 2;
+  if (activeAlgos.has('shuffle')) algoBitmask |= 4;
+
+  const header = new Uint8Array(3 + typeLen);
+  header[0] = (typeLen >> 8) & 0xff;
+  header[1] = typeLen & 0xff;
+  header[2] = algoBitmask;
+  header.set(typeBytes, 3);
+
+  // Prepend header to data
+  const combined = new Uint8Array(header.length + data.length);
+  combined.set(header);
+  combined.set(data, header.length);
+  data = combined;
+
+  setProgress('encProgress', 25);
+
+  // Layer 1: Pixel shuffle
+  if (activeAlgos.has('shuffle')) {
+    encLog('ok', 'Layer 1: Applying pixel shuffle (seed derived from key)...');
+    const seed = strToSeed(key + 'SHUFFLE');
+    data = shuffleBytes(data, seed);
+    setProgress('encProgress', 45);
+  }
+
+  // Layer 2: XOR
+  if (activeAlgos.has('xor')) {
+    encLog('ok', 'Layer 2: Applying XOR cipher...');
+    data = xorBytes(data, key + 'XOR_LAYER');
+    setProgress('encProgress', 60);
+  }
+
+  // Layer 3: AES-256-GCM
+  let salt, iv, encrypted;
+  if (activeAlgos.has('aes')) {
+    encLog('ok', 'Layer 3: AES-256-GCM encryption (PBKDF2 key derivation)...');
+    salt = crypto.getRandomValues(new Uint8Array(16));
+    iv = crypto.getRandomValues(new Uint8Array(12));
+    const cryptoKey = await deriveKey(key, salt);
+    encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cryptoKey, data));
+    setProgress('encProgress', 80);
+
+    // Output: magic(4) + salt(16) + iv(12) + ciphertext
+    const magic = new TextEncoder().encode('VLT1'); // vault format v1
+    const out = new Uint8Array(4 + 16 + 12 + encrypted.length);
+    out.set(magic, 0);
+    out.set(salt, 4);
+    out.set(iv, 20);
+    out.set(encrypted, 32);
+    data = out;
+  } else {
+    // No AES — add a simple magic header for identification
+    const magic = new TextEncoder().encode('VLT0');
+    const out = new Uint8Array(4 + data.length);
+    out.set(magic, 0);
+    out.set(data, 4);
+    data = out;
+  }
+
+  setProgress('encProgress', 95);
+  encLog('ok', `Encrypted! Output: ${fmtSize(data.length)}`);
+
+  // Download
+  const blob = new Blob([data], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name}.${ext}`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  setProgress('encProgress', 100);
+  encLog('ok', `✓ EXPORTED as "${name}.${ext}" — unreadable without key`);
+  setTimeout(() => setProgress('encProgress', 0), 2000);
+}
+
+// ─── Decode ───────────────────────────────────────────────────────────────
+async function decodeImage() {
+  const key = document.getElementById('decKey').value.trim();
+  if (!key) { decLog('err', 'ERROR: No key provided'); return; }
+
+  document.getElementById('decLog').innerHTML = '';
+  document.getElementById('decResult').classList.add('hidden');
+  decLog('info', 'Starting decryption pipeline...');
+  setProgress('decProgress', 10);
+
+  let data = await readFileBytes(decFile);
+
+  // Read magic
+  const magic = new TextDecoder().decode(data.slice(0, 4));
+  const hasAES = magic === 'VLT1';
+  const isVault = magic === 'VLT0' || hasAES;
+
+  if (!isVault) { decLog('err', 'ERROR: Not a valid vault file (wrong magic header)'); return; }
+
+  setProgress('decProgress', 20);
+  let layersStripped = 0;
+
+  // Layer 1: AES decrypt
+  if (hasAES) {
+    decLog('info', 'Layer 1: AES-256-GCM decryption...');
+    const salt = data.slice(4, 20);
+    const iv = data.slice(20, 32);
+    const ciphertext = data.slice(32);
+    try {
+      const cryptoKey = await deriveKey(key, salt);
+      data = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, cryptoKey, ciphertext));
+      layersStripped++;
+      setProgress('decProgress', 45);
+    } catch {
+      decLog('err', 'ERROR: AES decryption failed — wrong key?');
+      return;
+    }
+  } else {
+    data = data.slice(4); // strip magic
+  }
+
+  // Read metadata header
+  const typeLen = (data[0] << 8) | data[1];
+  const algoBitmask = data[2];
+  const originalType = new TextDecoder().decode(data.slice(3, 3 + typeLen));
+  data = data.slice(3 + typeLen);
+
+  decLog('ok', `Detected original type: ${originalType}`);
+
+  // Layer 2: XOR
+  if (algoBitmask & 2) {
+    decLog('info', 'Layer 2: Reversing XOR cipher...');
+    data = xorBytes(data, key + 'XOR_LAYER');
+    layersStripped++;
+    setProgress('decProgress', 65);
+  }
+
+  // Layer 3: Unshuffle
+  if (algoBitmask & 4) {
+    decLog('info', 'Layer 3: Reversing pixel shuffle...');
+    const seed = strToSeed(key + 'SHUFFLE');
+    data = unshuffleBytes(data, seed);
+    layersStripped++;
+    setProgress('decProgress', 85);
+  }
+
+  setProgress('decProgress', 95);
+
+  // Show result
+  const blob = new Blob([data], { type: originalType });
+  const url = URL.createObjectURL(blob);
+
+  document.getElementById('decImg').src = url;
+  document.getElementById('decStatSize').textContent = fmtSize(data.length);
+  document.getElementById('decStatType').textContent = originalType.split('/')[1]?.toUpperCase() || '?';
+  document.getElementById('decStatLayers').textContent = layersStripped;
+  document.getElementById('decResult').classList.remove('hidden');
+
+  // Also trigger download
+  const a = document.createElement('a');
+  a.href = url;
+  const ext = originalType.split('/')[1] || 'png';
+  a.download = `decoded_image.${ext}`;
+  a.click();
+
+  setProgress('decProgress', 100);
+  decLog('ok', `✓ DECRYPTED — ${layersStripped} layer(s) stripped, image restored`);
+  setTimeout(() => setProgress('decProgress', 0), 2000);
+}
+</script>
+
+</body>
+</html>
